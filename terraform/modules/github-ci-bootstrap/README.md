@@ -73,6 +73,7 @@ module "culture_cron_terraform_ci" {
 | `github_repository`      | GitHub repository containing the Terraform configuration in format 'org/repo'                                                 | `string`       | n/a                                |   yes    |
 | `target_projects`        | Map of GCP projects where this Terraform configuration will deploy resources. Keys are project IDs.                           | `map(object)`  | `{}`                               |    no    |
 | `write_branch_patterns`  | List of branch patterns that are allowed to use the read/write service account (defaults to main and master)                  | `list(string)` | `["main", "master"]`               |    no    |
+| `grant_project_iam_admin` | Whether to grant the read/write service account `roles/resourcemanager.projectIamAdmin` on each target project (see "Project IAM Admin" below) | `bool` | `false` | no |
 | `terraform_state_bucket` | GCS bucket name for storing Terraform state for this configuration                                                            | `string`       | `terraform-{org}-{repo}-{service}` |    no    |
 | `create_terraform_plans_bucket` | Whether to create a bucket for binary plan files produced by the generate-terraform-plan GitHub action                 | `bool`         | `true`                             |    no    |
 | `terraform_plans_bucket` | GCS bucket name for storing Terraform binary plan files                                                                       | `string`       | `terraform-plans-{org}-{repo}-{service}` | no |
@@ -163,6 +164,14 @@ The module always creates two service accounts with different permission levels:
 | Cloud Build     | `roles/cloudbuild.builds.builder` | `roles/cloudbuild.builds.builder`    |
 | Secret Manager  | `roles/secretmanager.admin`       | `roles/secretmanager.secretAccessor` |
 | Terraform State | `roles/storage.objectAdmin`       | `roles/storage.objectViewer`         |
+
+#### Project IAM Admin (opt-in)
+
+The read/write service account also gets `roles/iam.serviceAccountAdmin` on each target project, so Terraform can create service accounts.
+
+It does **not** get `roles/resourcemanager.projectIamAdmin` unless you set `grant_project_iam_admin = true`. That role can grant any role on the project, including Owner, to any principal. Turn it on only if the Terraform configuration that CI applies manages project-level IAM bindings (for example `google_project_iam_member`). Without it, CI applies that add or change such bindings fail with a permission error, and someone with the rights has to apply those changes.
+
+Upgrading from a version that always granted the role: with the default (`false`), the next bootstrap apply removes the binding.
 
 #### Branch Pattern Configuration
 

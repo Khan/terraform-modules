@@ -164,9 +164,11 @@ resource "google_project_iam_member" "ci_project_viewer_ro" {
   member  = "serviceAccount:${google_service_account.github_ci_ro.email}"
 }
 
-# Allow creating IAM bindings (e.g. google_project_iam_member - read-write access only)
+# Allow creating project-level IAM bindings (e.g. google_project_iam_member -
+# read-write access only). This role can grant any role on the project,
+# including Owner, so it is off unless a configuration asks for it.
 resource "google_project_iam_member" "ci_iam_admin_rw" {
-  for_each = var.target_projects
+  for_each = var.grant_project_iam_admin ? var.target_projects : {}
 
   project = each.key
   role    = "roles/resourcemanager.projectIamAdmin"
