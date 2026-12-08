@@ -52,6 +52,12 @@ variable "write_branch_patterns" {
   default     = ["main", "master"]
 }
 
+variable "grant_project_iam_admin" {
+  description = "Whether to grant the read/write service account roles/resourcemanager.projectIamAdmin on each target project. Only needed if the Terraform configuration that CI applies manages project-level IAM bindings (e.g. google_project_iam_member). This role lets the service account grant any role on the project, including Owner, so leave it off unless CI needs it."
+  type        = bool
+  default     = false
+}
+
 variable "terraform_state_bucket" {
   description = "GCS bucket name for storing Terraform state (defaults to terraform-{org}-{repo}-{service})"
   type        = string
